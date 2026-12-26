@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.RingTheory.DividedPowers.Padic.IdealEnvelope.Functoriality
+public import TauCeti.RingTheory.DividedPowers.Padic.IdealEnvelope.Augmentation
 public import TauCeti.RingTheory.Perfectoid.ACris.Galois
 public import TauCeti.RingTheory.Perfectoid.ACris.Constants
 
@@ -16,6 +16,9 @@ Naturality of Fontaine's map makes the completed divided-power envelope of its k
 functorial in the untilt. This gives an action by p-adic integer algebra endomorphisms
 before choosing any generator. It respects divided powers, commutes with Witt Frobenius
 and agrees with `TauCeti.Perfectoid.ACris.galoisAction` in every principal presentation.
+
+Fontaine's map also extends to the completed envelope of its kernel. This augmentation
+agrees with the principal augmentations and is natural in the untilt.
 
 The action fixes the unramified constants attached to any fixed Cohen inclusion.
 This supplies the integral scalar compatibility needed before inverting p and the
@@ -111,6 +114,54 @@ theorem presentation_mapUntilt (hξ : kerθ R = Ideal.span {ξ}) (hη : kerθ S 
       Perfectoid.ACris.map p hξ hη f (presentation p hξ x) := by
   rw [mapUntilt, Perfectoid.ACris.map_def]
   exact presentation_map p (Wmap f) _ hξ hη x
+
+/-- Fontaine's map extended to the completed divided-power envelope of its kernel. -/
+def theta (hp : IsRegular (p : R)) : D R →+* R :=
+  Completion.augment p (fontaineTheta R p) le_rfl hp
+
+/-- The crystalline augmentation is the completed ideal-envelope augmentation along Fontaine's map. -/
+theorem theta_def (hp : IsRegular (p : R)) :
+    theta p hp = Completion.augment p (fontaineTheta R p) le_rfl hp :=
+  (rfl)
+
+/-- The crystalline augmentation extends Fontaine's map on Witt vectors. -/
+@[simp]
+theorem theta_algebraMap (hp : IsRegular (p : R)) (x : W R) :
+    theta p hp (algebraMap (W R) (D R) x) = fontaineTheta R p x :=
+  Completion.augment_algebraMap p (fontaineTheta R p) le_rfl hp x
+
+/-- The crystalline augmentation kills the positive divided powers of elements of Fontaine's kernel. -/
+@[simp]
+theorem theta_algebraMap_inclusion_dp (hp : IsRegular (p : R)) (x : kerθ R)
+    {n : ℕ} (hn : n ≠ 0) :
+    theta p hp (algebraMap (periodPDEnvelopeOfIdeal p (kerθ R)) (D R)
+      (periodPDEnvelopeOfIdeal.inclusion p (kerθ R) x (periodPDEnvelope.dp p (W R) x n))) = 0 :=
+  Completion.augment_algebraMap_inclusion_dp p (fontaineTheta R p) le_rfl hp x hn
+
+/-- The values on Witt vectors determine the crystalline augmentation. -/
+theorem theta_unique (hp : IsRegular (p : R)) (g : D R →+* R)
+    (hg : ∀ a, g (algebraMap (W R) (D R) a) = fontaineTheta R p a) : g = theta p hp :=
+  Completion.augment_unique p (fontaineTheta R p) le_rfl hp g hg
+
+/-- Surjectivity of Fontaine's map passes to its extension to the completed envelope. -/
+theorem theta_surjective (hp : IsRegular (p : R))
+    (hs : Function.Surjective (fontaineTheta R p)) : Function.Surjective (theta p hp) :=
+  Completion.augment_surjective p (fontaineTheta R p) le_rfl hp hs
+
+/-- The augmentation agrees with the principal crystalline map in every presentation. -/
+@[simp]
+theorem theta_presentation (hξ : kerθ R = Ideal.span {ξ}) (hp : IsRegular (p : R))
+    (x : D R) : Perfectoid.ACris.theta p hξ hp (presentation p hξ x) = theta p hp x := by
+  rw [Perfectoid.ACris.theta_eq_augmentPeriodPDEnvelopeCompletion p hξ hp
+    (RingHom.mem_ker.mp (hξ ▸ Ideal.mem_span_singleton_self ξ))]
+  exact Completion.augment_presentation p (fontaineTheta R p) le_rfl hp hξ x
+
+/-- The crystalline augmentation is natural in maps of untilts. -/
+theorem theta_mapUntilt (hp : IsRegular (p : R)) (hq : IsRegular (p : S))
+    (f : R →+* S) (x : D R) :
+    theta p hq (mapUntilt p f x) = f (theta p hp x) :=
+  Completion.augment_map p (fontaineTheta R p) le_rfl hp (fontaineTheta S p) le_rfl hq (Wmap f)
+    (ker_fontaineTheta_le_comap (p := p) f) f (_root_.WittVector.theta_natural_comp f) x
 
 variable {G H : Type*} [Monoid G] [Monoid H] [MulSemiringAction G R] [MulSemiringAction H S]
 
